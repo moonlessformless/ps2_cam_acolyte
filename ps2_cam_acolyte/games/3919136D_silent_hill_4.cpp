@@ -1,4 +1,4 @@
-﻿#include "imgui.h"
+#include "imgui.h"
 #include "../ps2.h"
 #include "../ps2_commands.h"
 #include "shared_camera.h"
@@ -102,4 +102,4 @@ public:
 	}
 };
 
-ps2_game_static_register<silent_hill_4> r("3919136D", "Silent Hill 4 - The Room (USA)");
+static ps2_game_static_register<silent_hill_4> r("3919136D", "Silent Hill 4 - The Room (USA)");

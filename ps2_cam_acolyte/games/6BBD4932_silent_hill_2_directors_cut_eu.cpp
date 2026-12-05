@@ -133,4 +133,4 @@ public:
 	}
 };
 
-ps2_game_static_register<silent_hill_2_directors_cut> r("6BBD4932", "Silent Hill 2 Director's Cut (EU)");
+static ps2_game_static_register<silent_hill_2_directors_cut> r("6BBD4932", "Silent Hill 2 Director's Cut (EU)");

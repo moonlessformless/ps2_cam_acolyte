@@ -1,10 +1,33 @@
 #include "controller.h"
+#include "utils.h"
 #include "imgui.h"
 #include <SDL.h>
 #include <iostream>
 #include <thread>
 #include <atomic>
-#include <syncstream>
+#include <cmath>
+#include <cstring>
+#include <filesystem>
+
+static const char* safe_joystick_id_for_index(int index)
+{
+    const char* path = SDL_JoystickPathForIndex(index);
+    if (path != nullptr && path[0] != '\0')
+        return path;
+    const char* name = SDL_JoystickNameForIndex(index);
+    return name != nullptr ? name : "";
+}
+
+static const char* safe_controller_id(SDL_GameController* gc)
+{
+    if (gc == nullptr)
+        return "";
+    const char* path = SDL_GameControllerPath(gc);
+    if (path != nullptr && path[0] != '\0')
+        return path;
+    const char* name = SDL_GameControllerName(gc);
+    return name != nullptr ? name : "";
+}
 
 const char* default_button_type_names[] = {
     "Invalid",
@@ -213,7 +236,21 @@ controller::controller(preferences& prefs, const char* prefs_device_name, const 
 {
     if (!s_sdl_controllers_initialized)
     {
-        SDL_GameControllerAddMappingsFromFile("gamecontrollerdb.txt");
+        std::filesystem::path candidates[] = {
+            get_app_data_dir() / "gamecontrollerdb.txt",
+            get_executable_dir() / "gamecontrollerdb.txt",
+            get_executable_dir().parent_path() / "Resources" / "gamecontrollerdb.txt",
+            "gamecontrollerdb.txt"
+        };
+        for (const auto& candidate : candidates)
+        {
+            std::error_code ec;
+            if (std::filesystem::exists(candidate, ec))
+            {
+                SDL_GameControllerAddMappingsFromFile(candidate.string().c_str());
+                break;
+            }
+        }
         s_sdl_controllers_initialized = true;
     }
 
@@ -228,7 +265,7 @@ controller::controller(preferences& prefs, const char* prefs_device_name, const 
         {
             for (int i = 0; i < SDL_NumJoysticks(); ++i)
             {
-                if (strcmp(previous, SDL_JoystickPathForIndex(i)) == 0)
+                if (strcmp(previous, safe_joystick_id_for_index(i)) == 0)
                 {
                     found_previous = true;
                     use_device(sdl_to_device_list_index(i));
@@ -284,17 +321,20 @@ void controller::use_device(int device_list_index)
     }
 
     impl->game_controller = SDL_GameControllerOpen(index);
-    prefs.write(prefs_device_name, SDL_JoystickPathForIndex(index));
+    prefs.write(prefs_device_name, safe_joystick_id_for_index(index));
 }
 
 void controller::refresh_device_list()
 {
     device_list.clear();
     device_list.push_back("None");
-    device_list.reserve(SDL_NumJoysticks());
+    device_list.reserve(SDL_NumJoysticks() + 1);
     for (int i = 0; i < SDL_NumJoysticks(); ++i)
     {
-        device_list.push_back(std::to_string(i + 1) + ". " + SDL_GameControllerNameForIndex(i));
+        const char* name = SDL_GameControllerNameForIndex(i);
+        if (name == nullptr) name = SDL_JoystickNameForIndex(i);
+        if (name == nullptr) name = "Unknown Controller";
+        device_list.push_back(std::to_string(i + 1) + ". " + name);
     }
 }
 
@@ -332,14 +372,14 @@ void controller::handle_event(const SDL_Event& e)
 {
     if (e.type == SDL_CONTROLLERBUTTONDOWN)
     {
-        if (e.cbutton.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(impl->game_controller)))
+        if (impl->game_controller && e.cbutton.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(impl->game_controller)))
         {
             state.set_button_state((button_type)e.cbutton.button, true);
         }
     }
     else if (e.type == SDL_CONTROLLERBUTTONUP)
     {
-        if (e.cbutton.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(impl->game_controller)))
+        if (impl->game_controller && e.cbutton.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(impl->game_controller)))
         {
             state.set_button_state((button_type)e.cbutton.button, false);
         }
@@ -359,10 +399,10 @@ int controller::get_current_device_index() const
 {
     if (impl->game_controller)
     {
-        const char* current_path = SDL_GameControllerPath(impl->game_controller);
+        const char* current_path = safe_controller_id(impl->game_controller);
         for (int i = 0; i < SDL_NumJoysticks(); ++i)
         {
-            const char* compare_path = SDL_JoystickPathForIndex(i);
+            const char* compare_path = safe_joystick_id_for_index(i);
             if (strcmp(compare_path, current_path) == 0)
             {
                 return sdl_to_device_list_index(i);

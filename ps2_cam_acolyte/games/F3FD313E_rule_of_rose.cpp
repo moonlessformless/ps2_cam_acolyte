@@ -121,4 +121,4 @@ public:
 	}
 };
 
-ps2_game_static_register<rule_of_rose> r("F3FD313E", "Rule of Rose (USA)");
+static ps2_game_static_register<rule_of_rose> r("F3FD313E", "Rule of Rose (USA)");

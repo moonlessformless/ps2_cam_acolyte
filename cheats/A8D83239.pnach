@@ -1,0 +1,62 @@
+gametitle=Silent Hill - Origins (USA) [SLUS-21731]
+comment=PS2 Cam Acolyte macOS safe hooks (avoids PINE code-page SIGBUS)
+
+// Hook 1: camera_flag at 0x001133DC (controlled by data byte 0x00090020)
+patch=1,EE,001133DC,word,0C020040
+patch=1,EE,00080100,word,27BDFFF0
+patch=1,EE,00080104,word,FFA80000
+patch=1,EE,00080108,word,3C080009
+patch=1,EE,0008010C,word,91080020
+patch=1,EE,00080110,word,15000004
+patch=1,EE,00080114,word,00000000
+patch=1,EE,00080118,word,DFA80000
+patch=1,EE,0008011C,word,080899E8
+patch=1,EE,00080120,word,27BD0010
+patch=1,EE,00080124,word,DFA80000
+patch=1,EE,00080128,word,03E00008
+patch=1,EE,0008012C,word,27BD0010
+
+// Hook 2: modern controls camera lock at 0x0012FCF4..0x0012FCF8 (controlled by 0x00090040)
+patch=1,EE,0012FCF4,word,08020050
+patch=1,EE,0012FCF8,word,00000000
+patch=1,EE,00080140,word,27BDFFF0
+patch=1,EE,00080144,word,FFA80000
+patch=1,EE,00080148,word,3C080009
+patch=1,EE,0008014C,word,91080040
+patch=1,EE,00080150,word,15000003
+patch=1,EE,00080154,word,00000000
+patch=1,EE,00080158,word,E62018E4
+patch=1,EE,0008015C,word,E62118E8
+patch=1,EE,00080160,word,DFA80000
+patch=1,EE,00080164,word,0804BF3F
+patch=1,EE,00080168,word,27BD0010
+
+// Hook 3: modern controls input propagation (reads flags from 0x00090004..0x00090040)
+patch=1,EE,00080080,word,27BDFFE0
+patch=1,EE,00080084,word,FFBF0000
+patch=1,EE,00080088,word,FFA90008
+patch=1,EE,0008008C,word,FFA50010
+patch=1,EE,00080090,word,0280202D
+patch=1,EE,00080094,word,0C067FCA
+patch=1,EE,00080098,word,00000000
+patch=1,EE,0008009C,word,DFBF0000
+patch=1,EE,000800A0,word,DFA90008
+patch=1,EE,000800A4,word,DFA50010
+patch=1,EE,000800A8,word,27BD0020
+patch=1,EE,000800AC,word,3C080009
+patch=1,EE,000800B0,word,910A0040
+patch=1,EE,000800B4,word,11400004
+patch=1,EE,000800B8,word,01094020
+patch=1,EE,000800BC,word,81090000
+patch=1,EE,000800C0,word,8CAA0004
+patch=1,EE,000800C4,word,A1490004
+patch=1,EE,000800C8,word,03E00008
+patch=1,EE,000800CC,word,00000000
+patch=1,EE,00130A0C,word,34090004
+patch=1,EE,00130A10,word,0C020020
+patch=1,EE,00130A1C,word,34090008
+patch=1,EE,00130A20,word,0C020020
+patch=1,EE,00130A54,word,3409000C
+patch=1,EE,00130A58,word,0C020020
+patch=1,EE,00130A64,word,34090010
+patch=1,EE,00130A68,word,0C020020

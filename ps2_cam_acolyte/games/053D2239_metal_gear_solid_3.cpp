@@ -1,4 +1,4 @@
-﻿#include "imgui.h"
+#include "imgui.h"
 #include "../ps2.h"
 #include "../ps2_commands.h"
 #include "shared_camera.h"
@@ -143,4 +143,4 @@ public:
 	}
 };
 
-ps2_game_static_register<metal_gear_solid_3> r("053D2239", "Metal Gear Solid 3: Subsistence (USA)");
+static ps2_game_static_register<metal_gear_solid_3> r("053D2239", "Metal Gear Solid 3: Subsistence (USA)");

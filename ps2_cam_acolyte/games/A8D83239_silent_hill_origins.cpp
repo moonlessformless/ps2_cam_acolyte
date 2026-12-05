@@ -1,4 +1,4 @@
-﻿#include "imgui.h"
+#include "imgui.h"
 #include "../ps2.h"
 #include "../ps2_commands.h"
 #include "shared_camera.h"
@@ -25,7 +25,12 @@ private:
 	float current_pitch = 0.0f;
 
 	bool modern_controls = false;
+#ifdef __APPLE__
+	read_only_value_set<int32_t, 2> mac_hook_check;
+	bool mac_hooks_ready = false;
+#else
 	toggle_state modern_controls_instructions;
+#endif
 	tweakable_value_set<char, 5> modern_controls_flags;
 	float modern_controls_x_offset = 0.0f;
 	float modern_controls_y_offset = 0.0f;
@@ -43,7 +48,11 @@ private:
 
 public:
 	explicit silent_hill_origins(const pcsx2& ps2)
+#ifdef __APPLE__
+		: sentinel(ps2, 0x00090000)
+#else
 		: sentinel(ps2, 0x00080000)
+#endif
 		, camera_flag(ps2)
 		, camera_matrix_1(ps2, 0x0091B5F0)
 		, camera_matrix_2(ps2, 0x016E3BD0)
@@ -52,15 +61,29 @@ public:
 		, pause_toggle(ps2, 0x00339CEC)
 		, player_pos(ps2, 0x3449c8)
 		, player_forward(ps2, 0x3449d4)
+#ifdef __APPLE__
+		, mac_hook_check(ps2, { 0x00080080, 0x00080100 })
+		, modern_controls_flags(ps2, { 0x00090004, 0x00090008, 0x0009000C, 0x00090010, 0x00090040 })
+#else
 		, modern_controls_instructions(ps2)
 		, modern_controls_flags(ps2, { 0x00080004, 0x00080008, 0x0008000C, 0x00080010, 0x00080040 })
+#endif
 	{
+#ifdef __APPLE__
+		camera_flag.edit_off()
+			.write<uint8_t>(0x00090020, 0)
+			.finalize();
+		camera_flag.edit_on()
+			.write<uint8_t>(0x00090020, 1)
+			.finalize();
+#else
 		camera_flag.edit_off()
 			.write<int32_t>(0x001133DC, 0x0C0899E8) // jal	pos_004195D0
 			.finalize();
 		camera_flag.edit_on()
 			.write<int32_t>(0x001133DC, 0x00000000) // jal	pos_004195D0 -> nop
 			.finalize();
+#endif
 
 		brightness_flag.edit_off()
 			.write<int32_t>(0x00929684, 0x41B00000)
@@ -73,6 +96,7 @@ public:
 			.write<int32_t>(0x00929690, 0x00000000)
 			.finalize();
 
+#ifndef __APPLE__
 		modern_controls_instructions.edit_off()
 			.write<int32_t>(0x0012FCF4, 0xE62018E4) // restore locking camera orientation
 			.write<int32_t>(0x0012FCF8, 0xE62118E8) // restore locking camera orientation
@@ -122,6 +146,7 @@ public:
 			.write<int32_t>(0x00130A64, 0x34090010) // attack propagation - ori t1, zero, 0x10
 			.write<int32_t>(0x00130A68, 0x0C020020) // attack propagation - swap 0x0019FF28 for our 0x00080080
 			.finalize();
+#endif
 
 		modern_controls = ps2.get_prefs().read_bool("A8D83239_modern_controls", false);
 		modern_controls_x_offset = ps2.get_prefs().read_float("A8D83239_modern_controls_x_offset", 0.0f);
@@ -134,6 +159,12 @@ public:
 		preferences& prefs = ps2.get_prefs();
 
 		camera_playback.draw_playback_ui(c);
+#ifdef __APPLE__
+		if (!mac_hooks_ready)
+		{
+			ImGui::TextColored(ui_colors::bad, "macOS pnach hooks not active. Enable Cheats in PCSX2 and restart the game.");
+		}
+#endif
 		if (!modern_controls)
 		{
 			shared_ui::toggle(c, controller_bindings::freecam, camera_flag, "Freecam");
@@ -190,12 +221,22 @@ public:
 		camera_matrix_2.reset();
 		brightness_flag.reset();
 		pause_toggle.reset();
+#ifndef __APPLE__
 		modern_controls_instructions.reset();
+#endif
 		modern_controls_flags.reset();
 	}
 
 	void update(const pcsx2& ps2, const controller_state& c, playback& camera_playback, float time_delta) override
 	{
+#ifdef __APPLE__
+		mac_hook_check.update();
+		mac_hooks_ready = (mac_hook_check.get(0) == 0x27BDFFE0 && mac_hook_check.get(1) == 0x27BDFFF0);
+		if (!mac_hooks_ready)
+		{
+			return;
+		}
+#endif
 		if (sentinel.has_reset())
 		{
 			reset_all();
@@ -262,7 +303,9 @@ public:
 				modern_controls_flags.start_tweaking();
 				modern_controls_flags.set(modern_controls_flags_on, 1);
 				modern_controls_flags.flush(ps2);
+#ifndef __APPLE__
 				modern_controls_instructions.set_on(true);
+#endif
 				changed = true;
 			}
 			else if (!camera_should_be_on && modern_controls_flags.currently_tweaking())
@@ -419,4 +462,4 @@ public:
 	}
 };
 
-ps2_game_static_register<silent_hill_origins> r("A8D83239", "Silent Hill Origins (USA)");
+static ps2_game_static_register<silent_hill_origins> r("A8D83239", "Silent Hill Origins (USA)");

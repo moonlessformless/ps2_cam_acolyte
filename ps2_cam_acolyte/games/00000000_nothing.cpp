@@ -1,4 +1,4 @@
-﻿#include "imgui.h"
+#include "imgui.h"
 #include "../ps2.h"
 #include "../ps2_commands.h"
 #include "shared_camera.h"
@@ -39,4 +39,4 @@ public:
 	}
 };
 
-ps2_game_static_register<nothing> r("00000000", "No game running");
+static ps2_game_static_register<nothing> r("00000000", "No game running");

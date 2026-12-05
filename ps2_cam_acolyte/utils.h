@@ -1,5 +1,7 @@
 #pragma once
 
+#include <filesystem>
+
 template <class T>
 class non_copyable
 {
@@ -17,3 +19,6 @@ class error
 public:
     static void fatal_error(const char*, ...);
 };
+
+std::filesystem::path get_executable_dir();
+std::filesystem::path get_app_data_dir();

@@ -1,19 +1,17 @@
 #include "preferences.h"
+#include "utils.h"
+#include <charconv>
+#include <cstring>
 #include <fstream>
 #include <filesystem>
-#include <Windows.h>
+#include <vector>
 
-std::wstring preferences_path()
+std::filesystem::path preferences_path()
 {
-	std::wstring path;
-	path.resize(MAX_PATH, 0);
-	auto path_size(GetModuleFileName(nullptr, &path.front(), MAX_PATH));
-	path.resize(path_size);
-	std::filesystem::path p(path);
-	return p.remove_filename().replace_filename(L"preferences.ini");
+	return get_app_data_dir() / "preferences.ini";
 }
 
-std::unordered_map<std::string, std::string> read_file(const std::wstring& path)
+std::unordered_map<std::string, std::string> read_file(const std::filesystem::path& path)
 {
 	std::unordered_map<std::string, std::string> map;
 	std::ifstream file(path);
@@ -27,7 +25,11 @@ std::unordered_map<std::string, std::string> read_file(const std::wstring& path)
 
 	while (std::getline(file, line))
 	{
-		for (int i = 0; i < line.size(); ++i)
+		if (!line.empty() && line.back() == '\r')
+		{
+			line.pop_back();
+		}
+		for (size_t i = 0; i < line.size(); ++i)
 		{
 			if (line[i] == '=')
 			{
@@ -44,7 +46,7 @@ std::unordered_map<std::string, std::string> read_file(const std::wstring& path)
 	return map;
 }
 
-void write_file(const std::wstring& path, const std::unordered_map<std::string, std::string>& values)
+void write_file(const std::filesystem::path& path, const std::unordered_map<std::string, std::string>& values)
 {
 	std::ofstream file(path, std::ofstream::out);
 
