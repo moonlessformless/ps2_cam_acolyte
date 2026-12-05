@@ -1,6 +1,6 @@
-PS2 Cam Acolyte – macOS
+PS2 Cam Acolyte for macOS
 
-A macOS adaptation of PS2 Cam Acolyte, originally developed by moonlessformless.
+A macOS adaptation of PS2 Cam Acolyte, originally developed by Moonless Formless.
 
 PS2 Cam Acolyte is a lightweight tool for using camera hacks, cheats, and debugging features in PlayStation 2 games running through the PCSX2 emulator.
 
@@ -12,34 +12,36 @@ Original project: https://github.com/moonlessformless/ps2_cam_acolyte
 
 Game Support
 
-Support is currently focused on PS2 horror games, particularly early prototypes.
+Support currently focuses on PS2 games, particularly horror games and early prototypes.
 
 Every supported game includes a free camera mode. Some games also provide additional cheats and debugging features.
 
 UUID	Game	Notes
 901AAC09	Haunting Ground (USA)	
-F7557FA5	Kuon (Aug 2nd Prototype)	
+F7557FA5	Kuon (Aug 2nd Prototype)	Prototype information
 9AC63A2E	Kuon (USA)	
 053D2239	Metal Gear Solid 3: Subsistence (USA)	
 F3FD313E	Rule of Rose (USA)	
 61A7E622	Silent Hill - Shattered Memories (USA)	
-D915592E	Silent Hill 2 (July 13th Prototype)	
+D915592E	Silent Hill 2 (July 13th Prototype)	Prototype information
 6BBD4932	Silent Hill 2 (Director’s Cut) EU	
 3919136D	Silent Hill 4 - The Room (USA)	
-A8D83239	Silent Hill Origins (USA)	Includes modern over-the-shoulder third-person controls
+A8D83239	Silent Hill Origins (USA)	Includes additional modern over-the-shoulder third-person controls
 D6C48447	Siren (USA)	
 
 Additional games and functionality may be added in future updates.
 
-Installation
+⸻
 
 Requirements
 
 * macOS
 * PCSX2 v1.7.2864 or later
-* A supported PS2 game
+* A supported PlayStation 2 game
 
-How to Run
+⸻
+
+Installation & Running
 
 1. Download and extract the latest macOS version.
 2. Open PCSX2.
@@ -47,13 +49,15 @@ How to Run
 4. Enable PINE under Settings → Advanced → PINE Settings.
 5. Keep the default PINE port (28011).
 6. Start a supported PS2 game.
-7. Open the extracted folder.
+7. Open the extracted PS2 Cam Acolyte folder.
 8. Double-click the ps2_cam_acolyte Unix executable.
 9. The application should automatically connect to PCSX2 and recognize the running game.
 
 If macOS prevents the application from opening, you may need to allow it under System Settings → Privacy & Security.
 
-Note: A second controller is not required when using the Modern Controls mode of Silent Hill Origins.
+Note: A second controller is not required when using the Modern Controls mode in Silent Hill Origins.
+
+⸻
 
 Controls
 
@@ -66,6 +70,8 @@ After launching the application:
 3. Use the controller to move the camera and access supported features.
 
 Controller button labels currently use Xbox terminology.
+
+⸻
 
 Silent Hill Origins – Modern Controls
 
@@ -95,25 +101,29 @@ Make sure:
 
 For testing, a fresh game start is recommended instead of loading an existing save state.
 
+⸻
+
 Troubleshooting
 
-Q: The application stays on “Connecting to PCSX2…”
+The application stays on “Connecting to PCSX2…”
 
-A: Make sure PCSX2 is running, PINE is enabled, and the default port 28011 is configured.
+Make sure PCSX2 is running, PINE is enabled, and the default port 28011 is configured.
 
-Q: The application displays “Unsupported Game”.
+The application displays “Unsupported Game”
 
-A: PS2 Cam Acolyte only supports the game versions listed above. Different regions and releases may have different UUIDs.
+PS2 Cam Acolyte only supports the game versions listed above. Different regions and releases may have different UUIDs.
 
-Q: The application reports “macOS pnach hooks not active”.
+The application reports “macOS pnach hooks not active”
 
-A: Check that Cheats are enabled in PCSX2 and that the correct Silent Hill Origins .pnach file is loaded. Restart the game after making changes.
+Check that Cheats are enabled in PCSX2 and that the correct Silent Hill Origins .pnach file is loaded. Restart the game after making changes.
 
-Q: Silent Hill Origins freezes after enabling Modern Controls.
+Silent Hill Origins freezes after enabling Modern Controls
 
-A: Make sure you are using the updated A8D83239.pnach file with the correct 32-bit word patch format.
+Make sure you are using the updated A8D83239.pnach file with the correct 32-bit word patch format.
 
-Building
+⸻
+
+Building from Source
 
 The project can also be built on macOS using the included Makefile.
 
@@ -149,9 +159,11 @@ This allows compatible editors such as Visual Studio Code to recognize:
 
 If the editor displays outdated diagnostics, restart the clangd language server.
 
-About the Code
+⸻
 
-PS2 Cam Acolyte uses:
+Dependencies
+
+PS2 Cam Acolyte uses the following technologies and libraries:
 
 * PINE: Protocol for Instrumentation of Emulators, used to read and write memory and opcodes in PCSX2.
 * Dear ImGui: Immediate-mode graphical user interface.
@@ -160,17 +172,20 @@ PS2 Cam Acolyte uses:
 
 The original project focuses on keeping resource usage low while interacting with PCSX2.
 
-Original Project & Credits
+⸻
+
+Credits
 
 PS2 Cam Acolyte was originally created by Moonless Formless.
 
 This repository is a macOS adaptation of the original project.
 
 Original project:
-
 https://github.com/moonlessformless/ps2_cam_acolyte
 
 All original copyright notices and license information are preserved.
+
+⸻
 
 License
 
