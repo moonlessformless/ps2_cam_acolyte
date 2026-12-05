@@ -1,4 +1,4 @@
-﻿#include "imgui.h"
+#include "imgui.h"
 #include "../ps2.h"
 #include "../ps2_commands.h"
 #include "shared_camera.h"
@@ -147,7 +147,7 @@ public:
 	}
 };
 
-ps2_game_static_register<kuon> r("9AC63A2E", "Kuon (USA)");
+static ps2_game_static_register<kuon> r("9AC63A2E", "Kuon (USA)");
 
 class kuon_prototype : public kuon
 {
@@ -155,4 +155,4 @@ public:
 	explicit kuon_prototype(const pcsx2& ps2) : kuon(ps2, kuon::for_prototype()) {}
 };
 
-ps2_game_static_register<kuon_prototype> r2("F7557FA5", "Kuon (Aug 2, 2004 prototype)");
+static ps2_game_static_register<kuon_prototype> r2("F7557FA5", "Kuon (Aug 2, 2004 prototype)");

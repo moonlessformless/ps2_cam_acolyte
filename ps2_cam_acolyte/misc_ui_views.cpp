@@ -27,18 +27,9 @@ void game_library_ui_view::draw_tool()
 
 void OsOpenInShell(const char* path)
 {
-#ifdef _WIN32
-    ::ShellExecuteA(NULL, "open", path, NULL, NULL, SW_SHOWDEFAULT);
-#else
-#if __APPLE__
-    const char* open_executable = "open";
-#else
-    const char* open_executable = "xdg-open";
-#endif
     char command[256];
-    snprintf(command, 256, "%s \"%s\"", open_executable, path);
+    snprintf(command, sizeof(command), "open \"%s\"", path);
     system(command);
-#endif
 }
 
 bool about_ui_view::is_selectable() const { return true; }

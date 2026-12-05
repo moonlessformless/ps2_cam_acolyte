@@ -1,4 +1,4 @@
-﻿#include "shared_silent_hill_2.h"
+#include "shared_silent_hill_2.h"
 #include "imgui.h"
 #include "shared_ui.h"
 #include <iostream>
@@ -212,4 +212,4 @@ public:
 	}
 };
 
-ps2_game_static_register<silent_hill_prototype> r("D915592E", "Silent Hill 2 (Jul 13, 2001 prototype)");
+static ps2_game_static_register<silent_hill_prototype> r("D915592E", "Silent Hill 2 (Jul 13, 2001 prototype)");

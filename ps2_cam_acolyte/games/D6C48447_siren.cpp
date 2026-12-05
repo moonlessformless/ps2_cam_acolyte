@@ -1,4 +1,4 @@
-﻿#include "imgui.h"
+#include "imgui.h"
 #include "../ps2.h"
 #include "../ps2_commands.h"
 #include "shared_camera.h"
@@ -172,4 +172,4 @@ public:
 	}
 };
 
-ps2_game_static_register<siren> r("D6C48447", "Siren (USA)");
+static ps2_game_static_register<siren> r("D6C48447", "Siren (USA)");

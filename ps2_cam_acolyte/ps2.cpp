@@ -27,9 +27,11 @@ pcsx2::~pcsx2()
 
 void pcsx2::determine_game()
 {
+    static PINE::PCSX2::IPCStatus last_logged_error = PINE::PCSX2::Success;
     try
     {
         ipc->SendCommand(determine_game_command);
+        last_logged_error = PINE::PCSX2::Success;
         char* uuid = ipc->GetReply<PINE::PCSX2::MsgUUID>(determine_game_command, 0, &determine_game_command_reply);
         for (int i = 0; i < strlen(uuid); ++i) { uuid[i] = toupper(uuid[i]); }
 
@@ -51,14 +53,28 @@ void pcsx2::determine_game()
     }
     catch (const PINE::PCSX2::IPCStatus& error)
     {
-        std::cerr << "IPC error: " << error;
+        if (error != last_logged_error)
+        {
+            std::cerr << "IPC error: " << error << std::endl;
+            last_logged_error = error;
+        }
         current_game = nullptr;
-        status.state = connection_status::connected_state::connecting;
+        if (error == PINE::PCSX2::Fail)
+        {
+            status.state = connection_status::connected_state::connected;
+        }
+        else
+        {
+            status.state = connection_status::connected_state::connecting;
+        }
     }
 }
 
 bool pcsx2::update()
 {
+    auto previous_state = status.state;
+    std::string previous_uuid = status.game_uuid;
+
     auto now = clock.now();
     auto elapsed = now - last_update_time;
     float time_delta = std::chrono::duration_cast<std::chrono::duration<float>>(elapsed).count();
@@ -81,7 +97,7 @@ bool pcsx2::update()
         camera_playback.clear();
     }
 
-    if (camera_playback.needs_render())
+    if (camera_playback.needs_render() || status.state != previous_state || status.game_uuid != previous_uuid)
     {
         return true;
     }
@@ -108,7 +124,7 @@ void pcsx2::draw_status() const
         ImGui::TextColored(ui_colors::neutral, "Connecting to PCSX2...");
         break;
     case connection_status::connected_state::connected:
-        ImGui::TextColored(ui_colors::neutral, "Connected. No applicable game running.");
+        ImGui::TextColored(ui_colors::neutral, "Connected to PCSX2. Waiting for a game to start...");
         break;
     case connection_status::connected_state::game_found:
         ImGui::TextColored(ImVec4(0.5f, 1.0f, 0.8f, 1.0f), "[%s]", status.game_uuid.c_str());

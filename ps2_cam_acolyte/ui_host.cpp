@@ -1,11 +1,9 @@
 #include "ui_host.h"
 #include "imgui.h"
 #include "imgui_impl_sdl2.h"
-#include "imgui_impl_dx11.h"
-#include <d3d11.h>
+#include "imgui_impl_sdlrenderer2.h"
 #include <stdio.h>
 #include <SDL.h>
-#include <SDL_syswm.h>
 
 void configure_style()
 {
@@ -122,11 +120,11 @@ ui_host::ui_host()
         error::fatal_error(SDL_GetError());
     }
 
-    // Initialize Direct3D
+    // Initialize renderer
     if (!create_device())
     {
         cleanup_device();
-        error::fatal_error("Could not create Direct3D device.");
+        error::fatal_error("Could not create graphics device.");
     }
 
     // Setup Dear ImGui context
@@ -135,22 +133,29 @@ ui_host::ui_host()
     ImGuiIO& io = ImGui::GetIO(); (void)io;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
+    static std::string ini_path = (get_app_data_dir() / "imgui.ini").string();
+    io.IniFilename = ini_path.c_str();
 
     // Setup Platform/Renderer backends
-    ImGui_ImplSDL2_InitForD3D(window);
+    ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
     ImGui_ImplSDL2_SetGamepadMode(ImGui_ImplSDL2_GamepadMode_Manual);
-    ImGui_ImplDX11_Init(d3d_device, d3d_device_context);
+    ImGui_ImplSDLRenderer2_Init(renderer);
 
     configure_style();
 
     ImFontConfig fontConfig;
-    fontConfig.SizePixels = 13.0f * 1.0f;
+    int win_w = 0, win_h = 0, out_w = 0, out_h = 0;
+    SDL_GetWindowSize(window, &win_w, &win_h);
+    SDL_GetRendererOutputSize(renderer, &out_w, &out_h);
+    float dpi_scale = (win_w > 0 && out_w > 0) ? (float)out_w / (float)win_w : 1.0f;
+    fontConfig.SizePixels = 13.0f * dpi_scale;
+    io.FontGlobalScale = 1.0f / dpi_scale;
     io.Fonts->AddFontDefault(&fontConfig);
 }
 
 ui_host::~ui_host()
 {
-    ImGui_ImplDX11_Shutdown();
+    ImGui_ImplSDLRenderer2_Shutdown();
     ImGui_ImplSDL2_Shutdown();
     ImGui::DestroyContext();
 
@@ -159,57 +164,9 @@ ui_host::~ui_host()
     SDL_Quit();
 }
 
-
-
-/*bool LoadTextureFromFile(const char* filename, ID3D11ShaderResourceView** out_srv, int* out_width, int* out_height)
-{
-    // Load from disk into a raw RGBA buffer
-    int image_width = 0;
-    int image_height = 0;
-    unsigned char* image_data = stbi_load(filename, &image_width, &image_height, NULL, 4);
-    if (image_data == NULL)
-        return false;
-
-    // Create texture
-    D3D11_TEXTURE2D_DESC desc;
-    ZeroMemory(&desc, sizeof(desc));
-    desc.Width = image_width;
-    desc.Height = image_height;
-    desc.MipLevels = 1;
-    desc.ArraySize = 1;
-    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    desc.SampleDesc.Count = 1;
-    desc.Usage = D3D11_USAGE_DEFAULT;
-    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-    desc.CPUAccessFlags = 0;
-
-    ID3D11Texture2D* pTexture = NULL;
-    D3D11_SUBRESOURCE_DATA subResource;
-    subResource.pSysMem = image_data;
-    subResource.SysMemPitch = desc.Width * 4;
-    subResource.SysMemSlicePitch = 0;
-    d3d_device->CreateTexture2D(&desc, &subResource, &pTexture);
-
-    // Create texture view
-    D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
-    ZeroMemory(&srvDesc, sizeof(srvDesc));
-    srvDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-    srvDesc.Texture2D.MipLevels = desc.MipLevels;
-    srvDesc.Texture2D.MostDetailedMip = 0;
-    d3d_device->CreateShaderResourceView(pTexture, &srvDesc, out_srv);
-    pTexture->Release();
-
-    *out_width = image_width;
-    *out_height = image_height;
-    stbi_image_free(image_data);
-
-    return true;
-}*/
-
 void ui_host::start_frame()
 {
-    ImGui_ImplDX11_NewFrame();
+    ImGui_ImplSDLRenderer2_NewFrame();
     ImGui_ImplSDL2_NewFrame();
     ImGui::NewFrame();
 
@@ -226,13 +183,6 @@ void ui_host::start_frame()
 void ui_host::handle_event(const SDL_Event& event)
 {
     ImGui_ImplSDL2_ProcessEvent(&event);
-    if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_RESIZED && event.window.windowID == SDL_GetWindowID(window))
-    {
-        // Release all outstanding references to the swap chain's buffers before resizing.
-        cleanup_render_target();
-        swap_chain->ResizeBuffers(0, 0, 0, DXGI_FORMAT_UNKNOWN, 0);
-        create_render_target();
-    }
 }
 
 void ui_host::end_frame()
@@ -241,63 +191,29 @@ void ui_host::end_frame()
 
     ImVec4 clear_color = ImVec4(0.22f, 0.22f, 0.22f, 1.00f);
     ImGui::Render();
-    const float clear_color_with_alpha[4] = { clear_color.x * clear_color.w, clear_color.y * clear_color.w, clear_color.z * clear_color.w, clear_color.w };
-    d3d_device_context->OMSetRenderTargets(1, &main_render_target_view, nullptr);
-    d3d_device_context->ClearRenderTargetView(main_render_target_view, clear_color_with_alpha);
-    ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-
-    swap_chain->Present(1, 0); // Present with vsync
+    ImGuiIO& io = ImGui::GetIO();
+    SDL_RenderSetScale(renderer, io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
+    SDL_SetRenderDrawColor(renderer, (Uint8)(clear_color.x * 255), (Uint8)(clear_color.y * 255), (Uint8)(clear_color.z * 255), (Uint8)(clear_color.w * 255));
+    SDL_RenderClear(renderer);
+    ImGui_ImplSDLRenderer2_RenderDrawData(ImGui::GetDrawData());
+    SDL_RenderPresent(renderer);
 }
 
-// Helper functions to use DirectX11
 bool ui_host::create_device()
 {
-    SDL_SysWMinfo wmInfo;
-    SDL_VERSION(&wmInfo.version);
-    SDL_GetWindowWMInfo(window, &wmInfo);
-    HWND hwnd = (HWND)wmInfo.info.win.window;
-
-    // Setup swap chain
-    DXGI_SWAP_CHAIN_DESC sd;
-    ZeroMemory(&sd, sizeof(sd));
-    sd.BufferCount = 2;
-    sd.BufferDesc.Width = 0;
-    sd.BufferDesc.Height = 0;
-    sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    sd.BufferDesc.RefreshRate.Numerator = 60;
-    sd.BufferDesc.RefreshRate.Denominator = 1;
-    sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
-    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    sd.OutputWindow = hwnd;
-    sd.SampleDesc.Count = 1;
-    sd.SampleDesc.Quality = 0;
-    sd.Windowed = TRUE;
-    sd.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
-
-    UINT createDeviceFlags = 0;
-    //createDeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
-    D3D_FEATURE_LEVEL featureLevel;
-    const D3D_FEATURE_LEVEL featureLevelArray[2] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0, };
-    if (D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createDeviceFlags, featureLevelArray, 2, D3D11_SDK_VERSION, &sd, &swap_chain, &d3d_device, &featureLevel, &d3d_device_context) != S_OK)
-        return false;
-
-    create_render_target();
-    return true;
+    renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_ACCELERATED);
+    if (renderer == nullptr)
+    {
+        renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
+    }
+    return renderer != nullptr;
 }
 
 void ui_host::cleanup_device()
 {
-}
-
-void ui_host::create_render_target()
-{
-    ID3D11Texture2D* pBackBuffer;
-    swap_chain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer));
-    d3d_device->CreateRenderTargetView(pBackBuffer, nullptr, &main_render_target_view);
-    pBackBuffer->Release();
-}
-
-void ui_host::cleanup_render_target()
-{
-    if (main_render_target_view) { main_render_target_view->Release(); main_render_target_view = nullptr; }
+    if (renderer)
+    {
+        SDL_DestroyRenderer(renderer);
+        renderer = nullptr;
+    }
 }

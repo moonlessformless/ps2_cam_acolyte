@@ -1,4 +1,4 @@
-﻿#include "imgui.h"
+#include "imgui.h"
 #include "../ps2.h"
 #include "../ps2_commands.h"
 #include "shared_camera.h"
@@ -127,4 +127,4 @@ public:
 	}
 };
 
-ps2_game_static_register<silent_hill_shattered_memories> r("61A7E622", "Silent Hill - Shattered Memories (USA)");
+static ps2_game_static_register<silent_hill_shattered_memories> r("61A7E622", "Silent Hill - Shattered Memories (USA)");

@@ -334,8 +334,22 @@ class Shared {
 
 #else
         struct sockaddr_un server;
+        memset(&server, 0, sizeof(server));
 
         sock = socket(AF_UNIX, SOCK_STREAM, 0);
+        if (sock < 0) {
+            sock_state = false;
+            return;
+        }
+#ifdef SO_NOSIGPIPE
+        int nosigpipe = 1;
+        setsockopt(sock, SOL_SOCKET, SO_NOSIGPIPE, &nosigpipe, sizeof(nosigpipe));
+#endif
+        if (SOCKET_NAME.size() >= sizeof(server.sun_path)) {
+            close_portable(sock);
+            sock_state = false;
+            return;
+        }
         server.sun_family = AF_UNIX;
         strcpy(server.sun_path, SOCKET_NAME.c_str());
 
@@ -674,6 +688,10 @@ class Shared {
 
         if (!sock_state) {
             InitSocket();
+            if (!sock_state) {
+                SetError(NoConnection);
+                return;
+            }
         }
 
         if (write_portable(sock, command.buffer, command.size) < 0) {
@@ -722,6 +740,8 @@ class Shared {
         hexdump(ret.buffer, receive_length);
 #endif
         if (receive_length == 0) {
+            close_portable(sock);
+            sock_state = false;
             SetError(Fail);
             return;
         }
