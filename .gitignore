@@ -1,5 +1,6 @@
 # macOS build artifacts & user settings
 .DS_Store
+compile_commands.json
 ps2_cam_acolyte/build/
 ps2_cam_acolyte/ps2_cam_acolyte
 *.app/
